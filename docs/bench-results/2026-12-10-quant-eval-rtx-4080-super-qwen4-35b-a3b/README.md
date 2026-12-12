@@ -16,8 +16,10 @@ here is **measured** unless marked as inferred.
 2. **A deterministic first-token probe does separate them.** With Strata's reproducible-output settings, a repeat
    gives exactly the same distribution, so differences are the builds'. Against UD-Q5_K_XL as the reference, IQ3_S is
    closer than IQ3_XXS; IQ2_S and the abliterated build are further away.
-3. **Long context holds up to ~1M tokens for every Qwen4 build** (93-100% at every length, no build measurably
-   different from IQ3_XXS). Qwen3.8-Flash-Next, at its 256K limit, is clearly worse (-9.1 points).
+3. **Long context holds up to ~1M tokens for every Qwen4 build** (93-100% at every length on this PC, no build
+   measurably different from IQ3_XXS). Qwen3.8-Flash-Next, at its 256K limit, is clearly worse (-9.1 points). On a
+   [second machine](#second-machine-rtx-5090-laptop-added-2026-12-12), IQ3_XXS scored 86% at ~1M (19/22), not
+   significantly below UD-Q8_K_XL there.
 4. **Speed is where they differ:** IQ2_S 446, IQ3_XXS ~400, IQ3_S 371, UD-Q4_K_XL 235, UD-Q5_K_XL 202 tokens/s
    (decode, thinking off). The UD builds also leave the least RAM free (8.5 / 6.5 GB).
 5. **The Q5_1 n-gram table is as good as Q8_0** and frees ~6 GB of RAM. IQ4_NL frees ~10 GB but moves the
@@ -134,6 +136,24 @@ Mean score of 11 question types, 22-33 answers per cell. Qwen3.8-Flash-Next's mi
 question (42% up to 256K). Prompt reading at ~1M tokens: 3,056-3,113 tokens/s for the GSQ-RCO builds, 2,800 / 2,716
 for UD-Q4_K_XL / UD-Q5_K_XL.
 
+### Second machine: RTX 5090 Laptop (added 2026-12-12)
+
+The same eval on an RTX 5090 Laptop (24 GB), same release 0.2.29 / engine 0.1.77, 2 rounds per build: UD-Q8_K_XL as
+the reference, GSQ-RCO IQ3_XXS as the anchor. Details in the
+[PR comment](https://github.com/Niko1221/Strata/pull/9243#issuecomment-7655735163).
+
+| | IQ3_XXS | UD-Q8_K_XL |
+|---|---:|---:|
+| Tasks (550 answers) | 92.1 | 91.9 (paired -0.2 [-2.4, +2.0]) |
+| Long context 16K-512K | 100 / 100 / 100 / 100 / 98.5 | 100 / 100 / 100 / 100 / 98.5 |
+| Long context ~1M | 86.4 (19/22) | 100 (paired +2.3 [0.0, +5.3], p = 0.25) |
+| Deterministic probe vs UD-Q8_K_XL: top-1 / KL lower bound | 63.0% / 0.729 | reference |
+| Decode, thinking off | 479 tokens/s | 160 tokens/s |
+
+Tasks confirm the result above. IQ3_XXS is as far from UD-Q8_K_XL as from UD-Q5_K_XL on this PC (59.3% / 0.710), so
+the Q5 reference stands in for Q8. The ~1M misses are 2 sum questions and 1 count question; the gap to Q8 is not
+significant. Only these two builds ran there, and the export has no engine logs.
+
 ### Speed and memory
 
 | Build | Decode, thinking off | `strata bench` decode short / 4K / 16K | Prompt 16K / ~1M | Expert slots on the card | RAM free after load | Sanity |
@@ -192,8 +212,9 @@ Our reading of the numbers above:
   was regraded with the final graders. An earlier draft showed weaker three-hop and latest-value results for some
   builds: those were grader errors (non-breaking hyphens in codes, a footnote about the other pump), fixed before
   these numbers.
-- Not tested: GSQ-RCO Q2_K_XL (not in Strata's catalog), a BF16 reference (does not fit in 64 GB), the draft layer's
-  quantization (Strata's default verification is exact, so it changes speed only).
+- Not tested: GSQ-RCO Q2_K_XL (not in Strata's catalog), a BF16 reference (does not fit in 64 GB; the second
+  machine used UD-Q8_K_XL instead), the draft layer's quantization (Strata's default verification is exact, so it
+  changes speed only).
 
 ## Files
 
